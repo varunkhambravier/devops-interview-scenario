@@ -1,0 +1,26 @@
+{
+  "title": "GitOps Deploy with Argo CD",
+  "description": "Argo CD is installed. Deploy an application the GitOps way, then fix a sync that refuses to go green.",
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "setup.sh"
+    },
+    "steps": [
+      {
+        "title": "Deploy via Argo CD",
+        "text": "step1.md"
+      },
+      {
+        "title": "Fix the broken Application",
+        "text": "step2.md"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  },
+  "backend": {
+    "imageid": "kubernetes-kubeadm-1node-4GB"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "title": "PostgreSQL Operator Rescue",
+  "description": "A CloudNativePG-managed PostgreSQL cluster is down. Diagnose and fix it.",
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "setup.sh"
+    },
+    "steps": [
+      {
+        "title": "Diagnose and fix the database",
+        "text": "step1.md"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  },
+  "backend": {
+    "imageid": "kubernetes-kubeadm-1node-4GB"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Helm Chart Troubles",
+  "description": "Install an app from a Helm chart with sabotaged values, make it actually serve traffic.",
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "setup.sh"
+    },
+    "steps": [
+      {
+        "title": "Install and fix the release",
+        "text": "step1.md"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  },
+  "backend": {
+    "imageid": "kubernetes-kubeadm-1node-4GB"
+  }
+}

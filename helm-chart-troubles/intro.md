@@ -1,0 +1,11 @@
+# Situation
+
+A contractor left the company. Their handover for the new "webshop" frontend is a single folder: `/root/webshop` — a `values.yaml` and a note saying it "should just work".
+
+It does not just work.
+
+**Your mission:** install the release following the handover note, then get it to a state where **both replicas are Ready and nginx answers HTTP 200**.
+
+> Wait ~1 min for background setup (`ls /root/webshop` appears when ready).
+
+Rule of the game: fix things the Helm way — the next upgrade must not undo your fixes.
