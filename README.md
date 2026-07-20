@@ -58,6 +58,26 @@ Pick **two** for a 60–75 min interview. Scenario 1 + 3 for infra-leaning roles
   NetworkPolicy that blocks the operator webhook; in #3 pin an old chart
   version that conflicts with the values schema.
 
+## Pre-installed tooling
+
+Every scenario's `setup.sh` installs **k9s** (pinned release) and sets **nano**
+as the default editor (`EDITOR`, `VISUAL`, `KUBE_EDITOR` in `/root/.bashrc`,
+so `kubectl edit` and k9s open nano instead of vim).
+
+For reference, installing k9s manually on any Linux box:
+
+```bash
+curl -sL -o k9s.tar.gz https://github.com/derailed/k9s/releases/latest/download/k9s_Linux_amd64.tar.gz
+tar -xzf k9s.tar.gz k9s
+
+# Install (needs sudo)
+sudo mv k9s /usr/local/bin/
+sudo chmod +x /usr/local/bin/k9s
+
+# Verify
+k9s version
+```
+
 ## Local smoke test
 
 Each setup.sh is plain bash + kubectl against the Killercoda kubeadm image.

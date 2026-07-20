@@ -15,6 +15,22 @@ export HOME=/root
 export KUBECONFIG=/etc/kubernetes/admin.conf
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH
 
+# --- Developer comfort: k9s + nano as default editor (before the cluster
+# wait, so the tools exist even while the cluster is still coming up) ---
+echo "[$(date +%T)] phase: install k9s + set nano as default editor"
+if ! curl -sSL --retry 3 --retry-delay 2 -o /tmp/k9s.tgz \
+    https://github.com/derailed/k9s/releases/download/v0.51.0/k9s_Linux_amd64.tar.gz \
+    || ! tar -xzf /tmp/k9s.tgz -C /usr/local/bin k9s; then
+  echo "[$(date +%T)] WARN: k9s install failed, continuing without it"
+fi
+rm -f /tmp/k9s.tgz
+command -v nano >/dev/null || apt-get install -y -qq nano
+cat >> /root/.bashrc <<'RC'
+export EDITOR=nano
+export VISUAL=nano
+export KUBE_EDITOR=nano
+RC
+
 # Wait for the k8s control plane to be ready (bounded: 150 x 2s = 300s)
 echo "[$(date +%T)] waiting for kubernetes api"
 node_ready=""
