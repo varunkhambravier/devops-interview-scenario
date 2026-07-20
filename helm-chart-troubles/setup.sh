@@ -59,19 +59,21 @@ helm repo update
 echo "[$(date +%T)] phase: write handover files"
 mkdir -p /root/webshop
 
+# NOTE: the candidate reads this file directly — never label the faults here.
+# The answer key lives in the comment block at the bottom of this script.
 cat > /root/webshop/values.yaml <<'VALUES'
 # values.yaml handed over by the (former) contractor. "Worked on my machine."
 image:
-  tag: 1.25.3-debian-11-r999        # FAULT 1: tag does not exist
+  tag: 1.25.3-debian-11-r999
 
 replicaCount: 2
 
 service:
-  type: LoadBalancer                 # FAULT 2: no LB provider on this cluster
+  type: LoadBalancer
   ports:
     http: 80
 
-customLivenessProbe:                 # FAULT 3: probes the wrong port
+customLivenessProbe:
   tcpSocket:
     port: 9999
   initialDelaySeconds: 5
