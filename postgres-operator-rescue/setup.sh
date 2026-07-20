@@ -49,7 +49,7 @@ echo "[$(date +%T)] kubernetes ready"
 # Install CloudNativePG operator (pinned for reproducibility)
 echo "[$(date +%T)] phase: install cloudnative-pg"
 kubectl apply --server-side -f \
-  https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/release-1.24/releases/cnpg-1.24.1.yaml
+  https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/release-1.30/releases/cnpg-1.30.0.yaml
 
 if ! kubectl -n cnpg-system rollout status deploy/cnpg-controller-manager --timeout=300s; then
   echo "[$(date +%T)] FATAL: cnpg operator did not become ready"
