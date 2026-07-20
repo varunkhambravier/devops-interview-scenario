@@ -10,15 +10,40 @@
 set -x
 exec > /var/log/scenario-setup.log 2>&1
 
-until kubectl get nodes | grep -q " Ready"; do sleep 2; done
+# Background scripts run in a minimal, non-interactive environment:
+# don't rely on $HOME or a login shell for kubectl to find its config.
+export HOME=/root
+export KUBECONFIG=/etc/kubernetes/admin.conf
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH
+
+# Wait for the k8s control plane to be ready (bounded: 150 x 2s = 300s)
+echo "[$(date +%T)] waiting for kubernetes api"
+node_ready=""
+for i in $(seq 1 150); do
+  if kubectl get nodes 2>/tmp/kubectl-wait-err | grep -q " Ready"; then node_ready=1; break; fi
+  [ $((i % 15)) -eq 0 ] && echo "[$(date +%T)] still waiting (attempt $i): $(cat /tmp/kubectl-wait-err)"
+  sleep 2
+done
+if [ -z "$node_ready" ]; then
+  echo "[$(date +%T)] FATAL: kubernetes api not ready after 300s: $(cat /tmp/kubectl-wait-err)"
+  touch /tmp/scenario-failed
+  exit 1
+fi
+echo "[$(date +%T)] kubernetes ready"
 
 # --- Install Argo CD (pinned) ---
+echo "[$(date +%T)] phase: install argo cd"
 kubectl create namespace argocd
 kubectl apply -n argocd -f \
   https://raw.githubusercontent.com/argoproj/argo-cd/v2.13.3/manifests/install.yaml
 
-kubectl -n argocd rollout status deploy/argocd-server --timeout=600s
+if ! kubectl -n argocd rollout status deploy/argocd-server --timeout=420s; then
+  echo "[$(date +%T)] FATAL: argocd-server did not become ready"
+  touch /tmp/scenario-failed
+  exit 1
+fi
 
+echo "[$(date +%T)] phase: expose ui + set admin password"
 # --- Make the UI reachable on the Killercoda host port 30443 ---
 kubectl -n argocd patch svc argocd-server -p \
   '{"spec": {"type": "NodePort", "ports": [{"port": 443, "targetPort": 8080, "nodePort": 30443}]}}'
@@ -30,11 +55,13 @@ kubectl -n argocd patch secret argocd-secret -p \
 kubectl -n argocd delete pod -l app.kubernetes.io/name=argocd-server
 
 # --- Install argocd CLI for terminal-first candidates ---
-curl -sSL -o /usr/local/bin/argocd \
+echo "[$(date +%T)] phase: install argocd cli"
+curl -sSL --retry 3 --retry-delay 2 -o /usr/local/bin/argocd \
   https://github.com/argoproj/argo-cd/releases/download/v2.13.3/argocd-linux-amd64
 chmod +x /usr/local/bin/argocd
 
 # --- Plant the broken Application (step 2 material) ---
+echo "[$(date +%T)] phase: plant broken application"
 cat <<'EOF' | kubectl apply -f -
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -56,6 +83,7 @@ spec:
       selfHeal: true
 EOF
 
+echo "[$(date +%T)] setup complete"
 touch /tmp/scenario-ready
 
 # ------------------------------------------------------------------

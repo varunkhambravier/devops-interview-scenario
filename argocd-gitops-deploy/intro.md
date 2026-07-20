@@ -8,6 +8,6 @@ Your team is adopting GitOps. Argo CD is already installed in the `argocd` names
 - Login: `admin` / `interview123`
 - CLI is installed: `argocd login localhost:30443 --username admin --password interview123 --insecure`
 
-> Setup runs ~2–3 minutes in the background. When `kubectl get pods -n argocd` shows everything Running, start.
+> The terminal shows setup progress and prints **READY** when the environment is prepared (~2–3 minutes). Start after that.
 
 Two tasks await. Use terminal, UI, or both — your choice, but be ready to explain it.

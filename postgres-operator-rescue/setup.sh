@@ -9,16 +9,40 @@
 set -x
 exec > /var/log/scenario-setup.log 2>&1
 
-# Wait for the k8s control plane to be ready
-until kubectl get nodes | grep -q " Ready"; do sleep 2; done
+# Background scripts run in a minimal, non-interactive environment:
+# don't rely on $HOME or a login shell for kubectl to find its config.
+export HOME=/root
+export KUBECONFIG=/etc/kubernetes/admin.conf
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH
+
+# Wait for the k8s control plane to be ready (bounded: 150 x 2s = 300s)
+echo "[$(date +%T)] waiting for kubernetes api"
+node_ready=""
+for i in $(seq 1 150); do
+  if kubectl get nodes 2>/tmp/kubectl-wait-err | grep -q " Ready"; then node_ready=1; break; fi
+  [ $((i % 15)) -eq 0 ] && echo "[$(date +%T)] still waiting (attempt $i): $(cat /tmp/kubectl-wait-err)"
+  sleep 2
+done
+if [ -z "$node_ready" ]; then
+  echo "[$(date +%T)] FATAL: kubernetes api not ready after 300s: $(cat /tmp/kubectl-wait-err)"
+  touch /tmp/scenario-failed
+  exit 1
+fi
+echo "[$(date +%T)] kubernetes ready"
 
 # Install CloudNativePG operator (pinned for reproducibility)
+echo "[$(date +%T)] phase: install cloudnative-pg"
 kubectl apply --server-side -f \
   https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/release-1.24/releases/cnpg-1.24.1.yaml
 
-kubectl -n cnpg-system rollout status deploy/cnpg-controller-manager --timeout=300s
+if ! kubectl -n cnpg-system rollout status deploy/cnpg-controller-manager --timeout=300s; then
+  echo "[$(date +%T)] FATAL: cnpg operator did not become ready"
+  touch /tmp/scenario-failed
+  exit 1
+fi
 
 # Namespace for the app
+echo "[$(date +%T)] phase: create namespace + broken cluster"
 kubectl create namespace payments
 
 # The broken Cluster resource
@@ -47,7 +71,8 @@ spec:
       memory: "16Gi"
 EOF
 
-# Marker for the intro page
+# Marker for the intro foreground gate (wait.sh)
+echo "[$(date +%T)] setup complete"
 touch /tmp/scenario-ready
 
 # ------------------------------------------------------------------

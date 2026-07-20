@@ -4,6 +4,7 @@
   "details": {
     "intro": {
       "text": "intro.md",
+      "foreground": "wait.sh",
       "background": "setup.sh"
     },
     "steps": [

@@ -8,7 +8,7 @@ The operator itself is installed and healthy. The database is not.
 
 **Your mission:** get `payments-db` to a healthy, running state and prove Postgres answers queries.
 
-> Setup runs in the background for ~1–2 minutes. `kubectl get pods -n cnpg-system` — when the controller is Running, you're good to start.
+> The terminal shows setup progress and prints **READY** when the environment is prepared (~1–2 minutes). Start after that.
 
 Useful starting points (use whatever you like):
 

@@ -10,16 +10,37 @@
 set -x
 exec > /var/log/scenario-setup.log 2>&1
 
-until kubectl get nodes | grep -q " Ready"; do sleep 2; done
+# Background scripts run in a minimal, non-interactive environment:
+# don't rely on $HOME or a login shell for kubectl/helm to find their config.
+export HOME=/root
+export KUBECONFIG=/etc/kubernetes/admin.conf
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH
+
+# Wait for the k8s control plane to be ready (bounded: 150 x 2s = 300s)
+echo "[$(date +%T)] waiting for kubernetes api"
+node_ready=""
+for i in $(seq 1 150); do
+  if kubectl get nodes 2>/tmp/kubectl-wait-err | grep -q " Ready"; then node_ready=1; break; fi
+  [ $((i % 15)) -eq 0 ] && echo "[$(date +%T)] still waiting (attempt $i): $(cat /tmp/kubectl-wait-err)"
+  sleep 2
+done
+if [ -z "$node_ready" ]; then
+  echo "[$(date +%T)] FATAL: kubernetes api not ready after 300s: $(cat /tmp/kubectl-wait-err)"
+  touch /tmp/scenario-failed
+  exit 1
+fi
+echo "[$(date +%T)] kubernetes ready"
 
 # Helm is preinstalled on Killercoda k8s images; be safe anyway
+echo "[$(date +%T)] phase: helm repo setup"
 if ! command -v helm >/dev/null; then
-  curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  curl -fsSL --retry 3 --retry-delay 2 https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 fi
 
-helm repo add bitnami https://charts.bitnami.com/bitnami
+helm repo add bitnami https://charts.bitnami.com/bitnami --force-update
 helm repo update
 
+echo "[$(date +%T)] phase: write handover files"
 mkdir -p /root/webshop
 
 cat > /root/webshop/values.yaml <<'VALUES'
@@ -47,6 +68,7 @@ Handover note:
 It "should just work". Good luck. -- previous contractor
 NOTE
 
+echo "[$(date +%T)] setup complete"
 touch /tmp/scenario-ready
 
 # ------------------------------------------------------------------
