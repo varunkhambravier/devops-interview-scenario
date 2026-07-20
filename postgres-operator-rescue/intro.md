@@ -10,6 +10,12 @@ The operator itself is installed and healthy. The database is not.
 
 > The terminal shows setup progress and prints **READY** when the environment is prepared (~1–2 minutes). Start after that.
 
+**Environment:**
+
+- `nano` is the standard editor (`kubectl edit` opens nano)
+- `k9s` is pre-installed if you prefer a TUI
+- CloudNativePG operator docs: https://cloudnative-pg.io/docs/1.30/
+
 Useful starting points (use whatever you like):
 
 ```
