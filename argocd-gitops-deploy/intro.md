@@ -4,9 +4,9 @@ Your team is adopting GitOps. Argo CD is already installed in the `argocd` names
 
 **Access:**
 
-- UI: click the Killercoda "Traffic / Ports" tab → port **30443** (accept the self-signed cert)
+- UI: click the Killercoda "Traffic / Ports" tab → port **30443**
 - Login: `admin` / `interview123`
-- CLI is installed: `argocd login localhost:30443 --username admin --password interview123 --insecure`
+- CLI is installed: `argocd login localhost:30443 --username admin --password interview123 --plaintext`
 
 > The terminal shows setup progress and prints **READY** when the environment is prepared (~2–3 minutes). Start after that.
 

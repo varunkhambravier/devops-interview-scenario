@@ -64,11 +64,35 @@ echo "[$(date +%T)] phase: expose ui + set admin password"
 kubectl -n argocd patch svc argocd-server -p \
   '{"spec": {"type": "NodePort", "ports": [{"port": 443, "targetPort": 8080, "nodePort": 30443}]}}'
 
+# Killercoda's traffic proxy terminates TLS itself and forwards plain HTTP
+# to the node port, so argocd-server must serve plain HTTP.
+kubectl -n argocd patch configmap argocd-cmd-params-cm -p \
+  '{"data": {"server.insecure": "true"}}'
+
 # --- Set a known admin password: interview123 ---
 # bcrypt of "interview123"
 kubectl -n argocd patch secret argocd-secret -p \
-  '{"stringData": {"admin.password": "$2a$10$Cs6uqmVpw3O1LJqSCw9wWeCgVUpJmnAKPGmJcnTdyd63Kobiqzt0O", "admin.passwordMtime": "2026-01-01T00:00:00Z"}}'
+  '{"stringData": {"admin.password": "$2a$10$giqGfCCFwQhivDozgnQ3NOqscYtxaWyY85HD221vh76KHTIEzE1Oi", "admin.passwordMtime": "2026-01-01T00:00:00Z"}}'
 kubectl -n argocd delete pod -l app.kubernetes.io/name=argocd-server
+
+# The restart must pick up server.insecure + the new password before we
+# declare the scenario ready.
+if ! kubectl -n argocd rollout status deploy/argocd-server --timeout=180s; then
+  echo "[$(date +%T)] FATAL: argocd-server did not come back after restart"
+  touch /tmp/scenario-failed
+  exit 1
+fi
+ui_ok=""
+for i in $(seq 1 30); do
+  if [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:30443/)" = "200" ]; then ui_ok=1; break; fi
+  sleep 2
+done
+if [ -z "$ui_ok" ]; then
+  echo "[$(date +%T)] FATAL: UI on http://localhost:30443 not serving HTTP 200"
+  touch /tmp/scenario-failed
+  exit 1
+fi
+echo "[$(date +%T)] ui reachable on :30443"
 
 # --- Install argocd CLI for terminal-first candidates ---
 echo "[$(date +%T)] phase: install argocd cli"
@@ -106,7 +130,7 @@ touch /tmp/scenario-ready
 # INTERVIEWER ANSWER KEY
 #
 # Step 1 (constructive) accepted solutions — candidate creates e.g.:
-#   argocd login localhost:30443 --username admin --password interview123 --insecure
+#   argocd login localhost:30443 --username admin --password interview123 --plaintext
 #   argocd app create guestbook \
 #     --repo https://github.com/argoproj/argocd-example-apps.git \
 #     --path guestbook --dest-server https://kubernetes.default.svc \
